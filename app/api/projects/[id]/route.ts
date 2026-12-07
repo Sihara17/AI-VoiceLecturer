@@ -1,0 +1,10 @@
+import { NextResponse } from "next/server";
+import { db, now } from "@/lib/db";
+import { deleteFile } from "@/lib/storage";
+export const runtime = "nodejs";
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+ const {id}=await params; const project=db.prepare("SELECT * FROM projects WHERE id=?").get(id); if(!project)return NextResponse.json({error:"Proyek tidak ditemukan."},{status:404});
+ return NextResponse.json({project,slides:db.prepare("SELECT * FROM slides WHERE project_id=? ORDER BY position").all(id),assets:db.prepare("SELECT id,kind,filename,mime_type,size_bytes,created_at FROM assets WHERE project_id=? ORDER BY created_at DESC").all(id),jobs:db.prepare("SELECT * FROM jobs WHERE project_id=? ORDER BY created_at DESC").all(id)});
+}
+export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}) { try { const {id}=await params;const b=await req.json();const keys=["name","course","kind","status","voice_id","avatar_id","aspect_ratio","script","provider_video_id","provider_status","video_url"];const sets=keys.filter(k=>b[k]!==undefined);if(!sets.length)return NextResponse.json({project:db.prepare("SELECT * FROM projects WHERE id=?").get(id)});const sql=sets.map(k=>`${k}=?`).join(",");db.prepare(`UPDATE projects SET ${sql},updated_at=? WHERE id=?`).run(...sets.map(k=>b[k]),now(),id);return NextResponse.json({project:db.prepare("SELECT * FROM projects WHERE id=?").get(id)});}catch{return NextResponse.json({error:"Perubahan proyek tidak valid."},{status:400})}}
+export async function DELETE(_:Request,{params}:{params:Promise<{id:string}>}) {const {id}=await params;const files=db.prepare("SELECT storage_key FROM assets WHERE project_id=?").all(id) as {storage_key:string}[];for(const f of files)await deleteFile(f.storage_key).catch(()=>{});const result=db.prepare("DELETE FROM projects WHERE id=?").run(id);return result.changes?NextResponse.json({deleted:true}):NextResponse.json({error:"Proyek tidak ditemukan."},{status:404})}

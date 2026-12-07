@@ -1,0 +1,8 @@
+"use client";
+import { useState } from "react";
+import { Anchor, LockKeyhole, LoaderCircle, ShieldCheck } from "lucide-react";
+export default function Login() {
+  const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  async function submit(e: React.FormEvent) { e.preventDefault(); setBusy(true); setError(""); try { const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) }); const d = await r.json(); if (!r.ok) throw Error(d.error); location.assign("/"); } catch (e) { setError(e instanceof Error ? e.message : "Tidak dapat masuk."); } finally { setBusy(false); } }
+  return <main className="login-screen"><form className="panel login-card" onSubmit={submit}><div className="brand-icon"><Anchor size={21}/></div><span className="eyebrow">AI VOICE LECTURER</span><h1>Studio pribadi Anda.</h1><p>Masukkan password untuk membuka ruang kerja. Untuk akses Codespaces, isi <code>APP_ACCESS_PASSWORD</code> di <code>.env.local</code> lalu restart aplikasi.</p><label className="field-label" htmlFor="password">PASSWORD STUDIO</label><div className="login-password"><LockKeyhole size={16}/><input id="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} autoFocus/></div>{error&&<div className="login-error">{error}</div>}<button className="button button-primary full-button" disabled={busy}>{busy?<LoaderCircle size={16} className="spin"/>:<LockKeyhole size={15}/>} Masuk ke studio</button><div className="login-privacy"><ShieldCheck size={15}/> Password disimpan hanya di server.</div></form></main>;
+}

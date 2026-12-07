@@ -1,0 +1,6 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { deleteFile,getFile } from "@/lib/storage";
+export const runtime="nodejs";
+export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){const {id}=await params;const a=db.prepare("SELECT * FROM assets WHERE id=?").get(id) as any;if(!a)return NextResponse.json({error:"File tidak ditemukan."},{status:404});try{const data=await getFile(a.storage_key);const download=new URL(req.url).searchParams.get("download")==="1";return new Response(data,{headers:{"Content-Type":a.mime_type,"Content-Length":String(a.size_bytes),"Content-Disposition":`${download?"attachment":"inline"}; filename*=UTF-8''${encodeURIComponent(a.filename)}`,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff"}})}catch{return NextResponse.json({error:"File tidak dapat dibaca."},{status:410})}}
+export async function DELETE(_:Request,{params}:{params:Promise<{id:string}>}){const {id}=await params;const a=db.prepare("SELECT storage_key FROM assets WHERE id=?").get(id) as any;if(!a)return NextResponse.json({error:"File tidak ditemukan."},{status:404});await deleteFile(a.storage_key);db.prepare("UPDATE slides SET audio_asset_id=NULL WHERE audio_asset_id=?").run(id);db.prepare("DELETE FROM assets WHERE id=?").run(id);return NextResponse.json({deleted:true})}

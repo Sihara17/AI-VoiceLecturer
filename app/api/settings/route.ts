@@ -1,0 +1,4 @@
+import {NextResponse} from "next/server";import {db,now} from "@/lib/db";
+const allowed=new Set(["selected_voice","aspect_ratio","default_course","language"]);
+export async function GET(){return NextResponse.json({settings:Object.fromEntries((db.prepare("SELECT key,value FROM settings").all() as {key:string;value:string}[]).map(x=>[x.key,x.value]))})}
+export async function PUT(req:Request){try{const body=await req.json();const up=db.prepare("INSERT INTO settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at");for(const [key,value] of Object.entries(body)){if(allowed.has(key)&&typeof value==="string")up.run(key,value.slice(0,300),now())}return NextResponse.json({saved:true})}catch{return NextResponse.json({error:"Pengaturan tidak valid."},{status:400})}}
